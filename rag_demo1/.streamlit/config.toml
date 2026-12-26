@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#111111"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FAFAFB"
+textColor = "#1F2937"
+
+[server]
+# 单个上传文件的大小上限（单位 MB）。Streamlit 默认 200，这里放到 300。
+# 注意：这个值改了必须重启服务才生效。
+maxUploadSize = 300
+
+[browser]
+gatherUsageStats = false

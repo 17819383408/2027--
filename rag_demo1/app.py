@@ -302,9 +302,13 @@ def render_sidebar() -> None:
                     if col_view.button("查看", key=f"view_{item['file_id']}", help="查看知识库里存的内容"):
                         show_file_preview(S.kb_id, item["file_id"])
                     if col_del.button("删除", key=f"del_{item['file_id']}", help="从知识库删除该文件"):
-                        S.kbm.remove_file(S.kb_id, item["file_id"])
+                        result = S.kbm.remove_file(S.kb_id, item["file_id"])
                         refresh_kbs()
-                        S.flash = [f"已删除《{item['filename']}》"]
+                        # 删除可能失败（比如向量库被占用），失败时不能再报"已删除"，否则用户以为删掉了
+                        if result.get("status") == "error":
+                            S.flash = [result.get("message", "删除失败，请稍后重试")]
+                        else:
+                            S.flash = [f"已删除《{item['filename']}》"]
                         st.rerun()
 
         st.divider()

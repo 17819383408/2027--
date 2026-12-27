@@ -1,12 +1,14 @@
 #![targets("x86_64-linux", "x86_64-windows")]
 
+#[total]
 fn backoff_seconds(attempt: u32, limit: u32) -> u32 {
     let mut delay: u32 = 1;
     let mut i: u32 = 0;
     while i < attempt {
         if delay < limit {
-            delay = delay * 2;
-            if delay > limit {
+            if delay <= limit / 2 {
+                delay = delay * 2;
+            } else {
                 delay = limit;
             }
         } else {
@@ -29,6 +31,7 @@ fn remaining_budget(budget: u32, cost: u32) -> u32 {
     }
 }
 
+#[unconfined]
 fn main() {
     let exe = std::env::args().nth(1).unwrap_or_else(|| String::new());
     let mut ok = true;

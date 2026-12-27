@@ -11,6 +11,7 @@
     openai    —— 任何 OpenAI 兼容接口
     ollama    —— 本地 Ollama 模型
 """
+import time
 from functools import lru_cache
 from typing import List
 
@@ -46,11 +47,13 @@ class BatchedEmbeddings(Embeddings):
 
     def _embed_with_retry(self, batch: List[str]) -> List[List[float]]:
         last_error = None
-        for _ in range(self._max_retry + 1):
+        for attempt in range(self._max_retry + 1):
             try:
                 return self._inner.embed_documents(batch)
             except Exception as e:          # 网络抖动、限流都可能失败，重试即可
                 last_error = e
+                if attempt < self._max_retry:
+                    time.sleep(min(2 ** attempt, 8))   # 指数退避，避免瞬间打满限流
         raise RuntimeError(f"文本向量化失败：{last_error}")
 
 

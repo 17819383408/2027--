@@ -41,6 +41,9 @@ def _hits_to_text(answer: str, sources: list[dict]) -> str:
     return f"{answer}\n\n【出处】\n" + "\n".join(lines)
 
 
+# 注：_CTX 是模块级可变状态，仅适合单机单用户使用；多用户部署需改为请求级上下文。
+
+
 # ---------------------------------------------------------------------------
 # 工具一：当前知识库检索
 # ---------------------------------------------------------------------------
@@ -203,6 +206,9 @@ class KnowledgeAgent:
         _CTX["sources"] = []
         _CTX["reports"] = []
         _CTX["report_markdown"] = ""
+        # 每轮开始时清空实例上的累计值，避免上一轮遗留的报告/出处串进本轮
+        self.last_sources = []
+        self.last_reports = []
 
         messages = list(history or [])
         messages.append({"role": "user", "content": question})

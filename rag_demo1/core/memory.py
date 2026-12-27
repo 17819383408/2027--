@@ -96,12 +96,12 @@ class ChatMemory:
 
         dialogue = "\n".join(f"{m['role']}：{m['content']}" for m in messages)
         new_summary = self._summarize(self.data.get("summary", ""), dialogue)
-        # 摘要不能无限长，太长就再压一次
-        if len(new_summary) > config.SUMMARY_MAX_CHARS * 2:
+        # 摘要不能无限长，太长就再压一次，最终统一限制在 SUMMARY_MAX_CHARS 以内
+        if len(new_summary) > config.SUMMARY_MAX_CHARS:
             new_summary = self._summarize("", new_summary)
 
         self._archive(messages)
-        self.data["summary"] = new_summary[: config.SUMMARY_MAX_CHARS * 2]
+        self.data["summary"] = new_summary[: config.SUMMARY_MAX_CHARS]
         self.data["messages"] = []
         self.data["compress_count"] = self.data.get("compress_count", 0) + 1
         self._save()
@@ -176,13 +176,13 @@ class ChatMemory:
         dialogue = "\n".join(f"{m['role']}：{m['content']}" for m in older)
         new_summary = self._summarize(self.data.get("summary", ""), dialogue)
 
-        # 摘要本身也不能无限膨胀：超过上限就再压一次
-        if len(new_summary) > config.SUMMARY_MAX_CHARS * 2:
+        # 摘要本身也不能无限膨胀：超过上限就再压一次，最终统一限制在 SUMMARY_MAX_CHARS 以内
+        if len(new_summary) > config.SUMMARY_MAX_CHARS:
             new_summary = self._summarize("", new_summary)
 
         self._archive(older)
 
-        self.data["summary"] = new_summary[: config.SUMMARY_MAX_CHARS * 2]
+        self.data["summary"] = new_summary[: config.SUMMARY_MAX_CHARS]
         self.data["messages"] = recent
         self.data["compress_count"] = self.data.get("compress_count", 0) + 1
         self._save()
@@ -207,17 +207,29 @@ class ChatMemory:
             text = content_to_text(response.content).strip()
             return text or dialogue[: config.SUMMARY_MAX_CHARS]
         except Exception:
-            # 模型调用失败时退化成"截断"，保证会话不丢
-            fallback = (previous_summary + "\n" + dialogue).strip()
-            return fallback[-config.SUMMARY_MAX_CHARS :]
+            # 模型调用失败时退化成"截断"，保留旧摘要不被挤掉，并给新对话留出空间
+            old_summary = previous_summary.strip()
+            budget = config.SUMMARY_MAX_CHARS * 2
+            if not old_summary:
+                return dialogue.strip()[-budget:]
+            room = max(0, budget - len(old_summary) - 1)
+            fallback_dialogue = dialogue.strip()
+            if room > 0 and fallback_dialogue:
+                return (old_summary + "\n" + fallback_dialogue[-room:]).strip()
+            return old_summary[:budget]
 
     # ---------------- 归档 ----------------
     def _archive(self, messages: list[dict]) -> Path:
         """把被压缩掉的原文写成 gzip 文件，需要时还能解开查历史。"""
         archive_dir = Path(config.ARCHIVE_DIR)
         archive_dir.mkdir(parents=True, exist_ok=True)
-        path = archive_dir / f"{self.session_id}_{now_str('%Y%m%d_%H%M%S')}.jsonl.gz"
-
+        base = f"{self.session_id}_{now_str('%Y%m%d_%H%M%S')}"
+        path = archive_dir / f"{base}.jsonl.gz"
+        # 同一秒内多次压缩时不覆盖旧归档
+        seq = 1
+        while path.exists():
+            path = archive_dir / f"{base}_{seq}.jsonl.gz"
+            seq += 1
         with gzip.open(path, "wt", encoding="utf-8") as f:
             for message in messages:
                 f.write(json.dumps(message, ensure_ascii=False) + "\n")

@@ -238,11 +238,14 @@ class KnowledgeBaseManager:
             return {"status": "error", "message": "文件不存在"}
 
         info = manifest["files"][file_id]
+        # 先删向量切片：失败时不要删原件和清单，否则失效向量会永久留在库里且界面看不到
         try:
-            # 直接操作底层 collection，按 metadata 条件删除最省事
             self._store(kb_id)._collection.delete(where={"file_id": file_id})
-        except Exception:
-            pass    # 向量库里没有对应切片时忽略
+        except Exception as e:
+            return {
+                "status": "error",
+                "message": f"删除《{info.get('filename')}》的向量片段失败，未改动原件与清单：{e}",
+            }
 
         raw = self._kb_dir(kb_id) / "files" / info.get("stored_name", "")
         if raw.exists():
@@ -280,7 +283,10 @@ class KnowledgeBaseManager:
         except Exception:
             return ""
 
-        rows = list(zip(raw.get("documents") or [], raw.get("metadatas") or []))
+        documents = raw.get("documents") or []
+        metadatas = raw.get("metadatas") or []
+        # 两个列表长度理论上一致，但异常数据时 truncate 避免 zip 越界或错配
+        rows = list(zip(documents[: len(metadatas)], metadatas))
         if not rows:
             return ""
         rows.sort(key=lambda pair: (pair[1].get("page") or 0, pair[1].get("chunk_index") or 0))

@@ -1,0 +1,41 @@
+#![targets("x86_64-linux", "x86_64-windows")]
+
+// Closed-form, loop-free equivalents of the retry/budget policy used for the
+// proof-critical kernel. They are total on all u32 inputs:
+//   backoff_seconds(a, l) = min(1 << a, l)  (for a in 0..=30; 0..=4 is enough here)
+//   remaining_budget(b, c)= b - c, saturating at 0
+#[total]
+fn backoff_seconds(attempt: u32, limit: u32) -> u32 {
+    if attempt >= 31 {
+        return limit;
+    }
+    let power: u32 = 1 << attempt;
+    if power < limit {
+        power
+    } else {
+        limit
+    }
+}
+
+fn remaining_budget(budget: u32, cost: u32) -> u32 {
+    if cost >= budget {
+        0
+    } else {
+        budget - cost
+    }
+}
+
+#[unconfined]
+fn main() {
+    let exe = std::env::args().nth(1).unwrap_or_else(|| String::new());
+    if exe.is_empty() {
+        println!("backoff={} remaining={}", backoff_seconds(3, 8), remaining_budget(100, 40));
+        return;
+    }
+    // 由 Python 测试脚本或 CI 传入参数：用程序输出与 Python 参考实现逐项比对。
+    let cases: [(u32, u32); 4] = [(0, 8), (1, 8), (3, 8), (4, 8)];
+    for (attempt, limit) in cases {
+        println!("backoff {} {} -> {}", attempt, limit, backoff_seconds(attempt, limit));
+    }
+    println!("remaining 100 40 -> {}", remaining_budget(100, 40));
+}

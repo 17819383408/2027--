@@ -278,6 +278,12 @@ def _page_decorate(title: str):
     return draw
 
 
+def _now_cn() -> str:
+    """当前本地时间的“年月日 时分”字符串；手工拼装避免 Windows locale 编码问题。"""
+    n = datetime.now()
+    return f"{n.year}年{n.month:02d}月{n.day:02d}日 {n.hour:02d}:{n.minute:02d}"
+
+
 def markdown_to_pdf_bytes(markdown_text: str, title: str = "") -> bytes:
     """把 Markdown 转成 PDF 的字节流，供网页直接下载，不用落到磁盘。"""
     buffer = BytesIO()
@@ -294,7 +300,7 @@ def markdown_to_pdf_bytes(markdown_text: str, title: str = "") -> bytes:
 
     story: list = [
         Paragraph(_inline(title or config.PDF_TITLE_FALLBACK), _STYLE_TITLE),
-        Paragraph(f"生成时间：{datetime.now().strftime('%Y年%m月%d日 %H:%M')}", _STYLE_META),
+        Paragraph(f"生成时间：{_now_cn()}", _STYLE_META),
         HRFlowable(width="100%", thickness=1, color=colors.HexColor("#111111")),
         Spacer(1, 12),
     ]

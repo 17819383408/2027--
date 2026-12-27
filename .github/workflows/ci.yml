@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main, fix/rag-demo1-testing-reliability]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Ruff (lint; baseline advisory)
+        run: ruff check rag_demo1/core tests --select E,F || true
+
+      - name: Offline tests (no API keys, no network)
+        run: python -m pytest -q -m "not e2e" --cov=rag_demo1/core --cov-report=term-missing
+
+  rattle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rattle preview.3 (Linux)
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rattlefoundation.org/install.sh -o /tmp/rattle-install.sh
+          sh /tmp/rattle-install.sh --version v0.1.0-preview.3 --no-modify-path
+          . "$HOME/.rattle/env"
+          echo "$HOME/.rattle/current" >> "$GITHUB_PATH"
+
+      - name: Check, prove and build reliability kernel
+        working-directory: rattle/reliability_kernel
+        run: |
+          set -euo pipefail
+          cargo-rattle check
+          cargo-rattle prove
+          cargo-rattle build
+
+      - name: Rattle host-kernel equivalence
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet pytest
+          echo "RATTLE_BIN=$PWD/rattle/reliability_kernel/target/debug/reliability_kernel_main" >> "$GITHUB_ENV"
+          python -m pytest -q tests/test_rattle_kernel.py

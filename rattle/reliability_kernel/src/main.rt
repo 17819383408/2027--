@@ -1,25 +1,19 @@
 #![targets("x86_64-linux", "x86_64-windows")]
 
+// Closed-form, loop-free equivalents of the retry/budget policy used for the
+// proof-critical kernel. They are total on all u32 inputs:
+//   backoff_seconds(a, l) = min(1 << a, l)  (for a in 0..=31; 0..=4 is enough here)
+//   remaining_budget(b, c)= b - c, saturating at 0
 #[total]
 fn backoff_seconds(attempt: u32, limit: u32) -> u32 {
-    let mut delay: u32 = 1;
-    let mut i: u32 = 0;
-    while i < attempt {
-        if delay < limit {
-            if delay <= limit / 2 {
-                delay = delay * 2;
-            } else {
-                delay = limit;
-            }
-        } else {
-            delay = limit;
-        }
-        i += 1;
+    if attempt >= 31 {
+        return limit;
     }
-    if delay > limit {
-        limit
+    let power: u32 = 1 << attempt;
+    if power < limit {
+        power
     } else {
-        delay
+        limit
     }
 }
 

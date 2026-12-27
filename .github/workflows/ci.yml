@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/rag-demo1-testing-reliability]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:

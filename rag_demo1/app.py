@@ -48,7 +48,15 @@ CSS = """
 <style>
   .stApp { background: #FFFFFF; }
   [data-testid="stHeader"] { background: transparent; }
-  #MainMenu, footer, [data-testid="stToolbar"] { visibility: hidden; }
+  /* 只藏右上角的菜单/状态角标，不要把整个工具栏藏掉：
+     侧边栏收起后，"重新展开"的小箭头就在这块区域里，
+     整个藏掉会导致侧边栏再也打不开（窗口窄的时候尤其明显）。 */
+  #MainMenu, footer, [data-testid="stToolbarActions"], [data-testid="stStatusWidget"] { visibility: hidden; }
+  /* 保证侧边栏的展开/收起箭头始终可见、可点 */
+  [data-testid="stSidebarCollapsedControl"],
+  [data-testid="stSidebarCollapseButton"] {
+      visibility: visible !important; opacity: 1 !important; z-index: 1000;
+  }
   .block-container { padding-top: 1.4rem; padding-bottom: 1rem; max-width: 1100px; }
 
   section[data-testid="stSidebar"] { background: #FAFAFB; border-right: 1px solid #EFEFEF; }

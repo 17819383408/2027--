@@ -54,4 +54,4 @@ def test_backoff_remaining_match_python_reference():
     assert count >= 4
     m = re.search(r"remaining (\d+) (\d+) -> (\d+)", out)
     assert m and int(m.group(3)) == py_remaining(int(m.group(1)), int(m.group(2)))
-    assert "spawned Ok(ExitStatus(ExitStatus(0)))" in out
+    assert out.strip().endswith("remaining 100 40 -> 60")

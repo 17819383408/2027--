@@ -42,3 +42,11 @@ RATTLE_BIN=<kernel.exe> python -m pytest -q tests/test_rattle_kernel.py   # 可�
 - LangChain 测试指南：https://python.langchain.com/docs/contributing/testing/
 - GitHub Actions Python CI：https://github.com/actions/setup-python
 - Rattle 官方发布与风险声明：https://github.com/rattle-foundation/rattle/releases/tag/v0.1.0-preview.3
+
+## 5. 执行结果与后续补充（2026-12-27 更新）
+
+- **真实依赖环境（临时 venv，Python 3.12.7，requirements-dev.txt 全量安装）**：`python -m pytest -q tests` => **153 passed, 1 skipped**（skip 是可选 Rattle 等价测试，未设置 RATTLE_BIN）。
+- **覆盖率**：`--cov=rag_demo1/core` 总覆盖率 **87%**（agent 81%，kb_store 80%，loaders 87%，memory 94%，model_factory 87%，rag_service 85%，report_pdf 97%，utils 88%；ocr 通过既有离线测试覆盖，其余未覆盖为自测入口/网络分支）。
+- **本轮新增/加强的测试模块**：`test_agent_core.py`（mock create_agent 流式事件、_CTX 每轮清空、工具函数）、`test_report_pdf.py`（真实 reportlab 输出 PDF 字节/中文/表格）、`test_ocr.py`（开关与失败路径，不触网）、`test_loaders.py`（真实 docx 生成与解析）、`test_model_factory.py`（provider 分支假模块）、`test_memory.py`（归档读取/同秒去重/clear）、`test_kb_store.py`（跨库切片身份去重、add_file 失败回滚）、`test_rag_service.py`（预算截断/跳过）。
+- **已修复并对齐测试的基线缺口**：`build_context` 预算不足时由 `break` 改为截断/跳过（新增 `MIN_SNIPPET_KEEP`）；跨库去重由 `content[:80]` 改为 `file_id+chunk_index`/内容哈希；`utf-8-sig` 解码优先消除 BOM；`add_file` 原件/清单落盘失败回滚向量。
+- **未完成（如实）**：Rattle `prove` 仅在 Linux CI 可跑（本地 Windows 无法证明）；`.github/workflows/ci.yml` 的推送等待 gh token 获得 `workflow` scope；E2E 真实 DashScope 测试因无 Key 未执行。

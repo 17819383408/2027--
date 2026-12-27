@@ -21,6 +21,20 @@ python -m pytest -q --cov=rag_demo1/core --cov-report=term-missing
 RATTLE_BIN=<kernel 可执行文件路径> python -m pytest -q tests/test_rattle_kernel.py
 ```
 
+## 本地开源模型（Ollama，无需 API Key）
+
+本机已安装 Ollama 0.40.26，并验证 `qwen2.5:7b-instruct`（对话）+ `bge-m3`（嵌入，1024 维）在 RTX 3060（Vulkan GPU 后端）上的真实端到端链路。配置写在 `rag_demo1/.env`（已 gitignore）：
+
+```bash
+# GPU 模式启动（Ollama 0.40.26 的 CUDA 后端与本机驱动 546.30 不兼容，改用 Vulkan 后端）
+CUDA_VISIBLE_DEVICES=-1 OLLAMA_LLM_LIBRARY=vulkan OLLAMA_VULKAN=1 ollama serve
+
+# 真实 E2E（默认跳过；需要本地 Ollama 运行中与上述两个模型）
+OLLAMA_E2E=1 python -m pytest -q tests/test_e2e_local_ollama.py
+```
+
+详见 [docs/local_rag_deployment.md](docs/local_rag_deployment.md)。
+
 ## 文档索引
 
 | 文档 | 用途 |
@@ -28,6 +42,7 @@ RATTLE_BIN=<kernel 可执行文件路径> python -m pytest -q tests/test_rattle_
 | [docs/project_structure_report.md](docs/project_structure_report.md) | 项目总体结构、数据流、可靠性缺口与修复进展 |
 | [docs/testing_framework.md](docs/testing_framework.md) | 测试框架、分层策略、运行方式与覆盖率结果 |
 | [docs/rattle_adoption.md](docs/rattle_adoption.md) | Rattle 语言调研结论、Windows/Linux 能力差异与试点范围 |
+| [docs/local_rag_deployment.md](docs/local_rag_deployment.md) | 本地 Ollama 部署、GPU(Vulkan) 兼容问题与真实模型验证结果 |
 | [rag_demo1/使用说明.md](rag_demo1/使用说明.md) | 应用安装、日常使用与常见问题 |
 | [rag_demo1/设计报告.md](rag_demo1/设计报告.md) | 应用设计取舍与架构说明 |
 

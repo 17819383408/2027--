@@ -7,7 +7,7 @@
 /// Clamp `next` to `limit`, returning `limit` if `next > limit`.
 #[total]
 pub fn clamp_backoff(next: u32, limit: u32) -> u32
-    ensures { result <= limit }
+    ensures { result ≤ limit }
 {
     if next < limit { next } else { limit }
 }
@@ -15,7 +15,7 @@ pub fn clamp_backoff(next: u32, limit: u32) -> u32
 /// Remaining budget after taking `cost` from `budget` (saturating at 0).
 #[total]
 pub fn remaining_budget(budget: u32, cost: u32) -> u32
-    ensures { result <= budget }
+    ensures { result ≤ budget }
 {
     if cost >= budget {
         0

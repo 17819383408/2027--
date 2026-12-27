@@ -115,11 +115,12 @@ class RagService:
 
         context, _ = self.build_context(hits)
         chain = self.report_prompt | get_chat_model(temperature=0.3) | StrOutputParser()
+        n = datetime.now()
         return chain.invoke(
             {
                 "topic": topic,
                 "context": context or "（没有检索到有效资料）",
-                "now": datetime.now().strftime("%Y年%m月%d日 %H:%M"),
+                "now": f"{n.year}年{n.month:02d}月{n.day:02d}日 {n.hour:02d}:{n.minute:02d}",
             }
         ).strip()
 

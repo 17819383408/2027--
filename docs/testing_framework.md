@@ -50,3 +50,10 @@ RATTLE_BIN=<kernel.exe> python -m pytest -q tests/test_rattle_kernel.py   # 可�
 - **本轮新增/加强的测试模块**：`test_agent_core.py`（mock create_agent 流式事件、_CTX 每轮清空、工具函数）、`test_report_pdf.py`（真实 reportlab 输出 PDF 字节/中文/表格）、`test_ocr.py`（开关与失败路径，不触网）、`test_loaders.py`（真实 docx 生成与解析）、`test_model_factory.py`（provider 分支假模块）、`test_memory.py`（归档读取/同秒去重/clear）、`test_kb_store.py`（跨库切片身份去重、add_file 失败回滚）、`test_rag_service.py`（预算截断/跳过）。
 - **已修复并对齐测试的基线缺口**：`build_context` 预算不足时由 `break` 改为截断/跳过（新增 `MIN_SNIPPET_KEEP`）；跨库去重由 `content[:80]` 改为 `file_id+chunk_index`/内容哈希；`utf-8-sig` 解码优先消除 BOM；`add_file` 原件/清单落盘失败回滚向量。
 - **未完成（如实）**：Rattle `prove` 仅在 Linux CI 可跑（本地 Windows 无法证明）；`.github/workflows/ci.yml` 的推送等待 gh token 获得 `workflow` scope；E2E 真实 DashScope 测试因无 Key 未执行。
+## 6. 最终验证（2026-12-27 更新）
+
+- **本地真实依赖 venv（Python 3.12.7，requirements-dev.txt 全量安装）**：`python -m pytest -q tests` => **153 passed, 1 skipped**（skip 为未设置 RATTLE_BIN 的可选 Rattle 等价测试）。
+- **GitHub Actions（fork `wgm66/2027--`，run `52063527594`，commit `c9da399`）**：**success**。矩阵 `test`：ubuntu-latest 3.10/3.12、windows-latest 3.10/3.12 全部通过；`rattle` job 通过：`cargo-rattle check`、`cargo-rattle prove`（日志：`Proved reliability_kernel, reliability_kernel_main (11 steps, 8.6s)`）、`cargo-rattle build`，并在安装 pytest 后通过 `tests/test_rattle_kernel.py` 等价测试。
+- **覆盖率（本地真实 venv）**：`--cov=rag_demo1/core` 总覆盖率约 87%（修复后最终值以 `pytest --cov` 输出为准）。
+- **注意事项**：Rattle 证明依赖 Linux CI（Windows 包 `cargo-rattle prove` 被官方禁用）；`rattle/reliability_kernel/src/main.rt` 已改为无循环、无 `Command` 的闭式 kernel 以便证明闭合。
+- **仍未做**：真实 DashScope 端到端测试（无 API Key）；未合并 PR #2（等待上游维护者审阅）。

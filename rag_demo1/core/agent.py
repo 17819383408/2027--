@@ -171,7 +171,8 @@ def get_current_datetime() -> str:
     """
     now = datetime.now()
     weekday = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"][now.weekday()]
-    return now.strftime("%Y年%m月%d日 %H:%M") + f"（{weekday}）"
+    # 不用 strftime 中的非 ASCII 字面量，避免 Windows 下 locale 编码报错
+    return f"{now.year}年{now.month:02d}月{now.day:02d}日 {now.hour:02d}:{now.minute:02d}（{weekday}）"
 
 
 TOOLS = [
